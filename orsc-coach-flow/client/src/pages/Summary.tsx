@@ -17,7 +17,7 @@ import {
   buildMarkdownReport,
   downloadMarkdown,
 } from "@/lib/format";
-import { CATEGORY_META } from "@/data/questions";
+import { CATEGORY_META } from "@shared/questions";
 import {
   Save,
   Download,

@@ -25,6 +25,7 @@ sqlite.exec(`
     focus_emphasis TEXT DEFAULT '',
     pre_comm_materials TEXT DEFAULT '[]',
     pre_comm_questionnaire TEXT DEFAULT '{}',
+    pre_comm_ai_bundle TEXT DEFAULT '{}',
     generated_script TEXT DEFAULT '[]',
     responses TEXT DEFAULT '[]',
     system_observations TEXT DEFAULT '',
@@ -67,6 +68,7 @@ ensureColumn("sessions", "focus_frameworks", "TEXT DEFAULT '[]'");
 ensureColumn("sessions", "focus_emphasis", "TEXT DEFAULT ''");
 ensureColumn("sessions", "pre_comm_materials", "TEXT DEFAULT '[]'");
 ensureColumn("sessions", "pre_comm_questionnaire", "TEXT DEFAULT '{}'");
+ensureColumn("sessions", "pre_comm_ai_bundle", "TEXT DEFAULT '{}'");
 ensureColumn("sessions", "knowledge_venn", "TEXT DEFAULT '{}'");
 ensureColumn("sessions", "journey_graph", "TEXT DEFAULT '{}'");
 ensureColumn("sessions", "relationship_map", "TEXT DEFAULT '{}'");

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CATEGORY_META, type QuestionCategory } from "@/data/questions";
+import { CATEGORY_META, type QuestionCategory } from "@shared/questions";
 import { getFocusAreas, SCHOOL_LABELS } from "@/lib/format";
 import { ArrowRight, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";

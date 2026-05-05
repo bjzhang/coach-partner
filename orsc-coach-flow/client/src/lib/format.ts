@@ -1,9 +1,9 @@
 import type {
   Session, ScriptItem, InterviewResponse, Commitment, CoachProfile,
-  PreCommEntry, PreCommQuestionnaire,
+  PreCommEntry, PreCommQuestionnaire, PreCommAiBundle,
   KnowledgeVenn, JourneyGraph, RelationshipMap,
 } from "@shared/schema";
-import { CATEGORY_META } from "@/data/questions";
+import { CATEGORY_META } from "@shared/questions";
 
 export function safeParse<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
@@ -74,6 +74,20 @@ export function getPreCommQuestionnaireSafe(s: Session): PreCommQuestionnaire {
   };
 }
 
+export function getPreCommAiBundle(s: Session): PreCommAiBundle {
+  const parsed = safeParse<Partial<PreCommAiBundle>>(s.preCommAiBundle, {});
+  return {
+    signals: parsed.signals ?? "",
+    domainBrief: parsed.domainBrief ?? "",
+    scriptQuestionIds: Array.isArray(parsed.scriptQuestionIds)
+      ? parsed.scriptQuestionIds.filter((x): x is string => typeof x === "string")
+      : [],
+    scriptRationale: parsed.scriptRationale ?? "",
+    updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : 0,
+    model: typeof parsed.model === "string" ? parsed.model : undefined,
+  };
+}
+
 export const EMPTY_QUESTIONNAIRE: PreCommQuestionnaire = {
   motivation: "", mainTopics: "", stuckPoints: "",
   expectations: "", concerns: "", context: "", recentEvents: "",
@@ -139,6 +153,10 @@ export function buildMarkdownReport(s: Session, profile?: CoachProfile) {
   const focusFrameworks = getFocusFrameworks(s);
   const preComm = getPreCommMaterials(s);
   const ques = getPreCommQuestionnaire(s);
+  const aiPre = getPreCommAiBundle(s);
+  const hasAiPre =
+    aiPre.updatedAt > 0 &&
+    (aiPre.signals.trim() || aiPre.domainBrief.trim() || aiPre.scriptQuestionIds.length > 0);
   const venn = getKnowledgeVenn(s);
   const rel = getRelationshipMap(s);
   const journey = getJourneyGraph(s);
@@ -196,7 +214,7 @@ export function buildMarkdownReport(s: Session, profile?: CoachProfile) {
 
   // 二、预沟通摘要
   const hasQues = Object.values(ques).some((v) => v && v.trim());
-  if (hasQues || preComm.length) {
+  if (hasQues || preComm.length || hasAiPre) {
     lines.push("## 二、预沟通摘要");
     if (hasQues) {
       lines.push("");
@@ -226,6 +244,34 @@ export function buildMarkdownReport(s: Session, profile?: CoachProfile) {
         lines.push(m.content);
         lines.push("");
       });
+    }
+    if (hasAiPre) {
+      lines.push("### AI 预沟通提炼");
+      lines.push("");
+      if (aiPre.signals.trim()) {
+        lines.push("#### 信号提炼");
+        lines.push("");
+        lines.push(aiPre.signals.trim());
+        lines.push("");
+      }
+      if (aiPre.domainBrief.trim()) {
+        lines.push("#### 领域调查备忘");
+        lines.push("");
+        lines.push(aiPre.domainBrief.trim());
+        lines.push("");
+      }
+      if (aiPre.scriptQuestionIds.length) {
+        lines.push("#### 推荐库内题目顺序");
+        lines.push("");
+        if (aiPre.scriptRationale.trim()) {
+          lines.push(`*${aiPre.scriptRationale.trim()}*`);
+          lines.push("");
+        }
+        aiPre.scriptQuestionIds.forEach((id, i) => {
+          lines.push(`${i + 1}. \`${id}\``);
+        });
+        lines.push("");
+      }
     }
   }
 

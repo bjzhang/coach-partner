@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORY_META, type QuestionCategory } from "@/data/questions";
+import { CATEGORY_META, type QuestionCategory } from "@shared/questions";
 import { PRINCIPLES, ENERGY_LABELS, SIGNAL_TAGS } from "@/data/principles";
 import { getResponses, getScript } from "@/lib/format";
 import {
