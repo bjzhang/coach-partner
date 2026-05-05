@@ -1,7 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CATEGORY_META, QUESTIONS, type QuestionCategory } from "@/data/questions";
+import { CATEGORY_META, QUESTIONS, type QuestionCategory } from "@shared/questions";
 import { PRINCIPLES } from "@/data/principles";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";

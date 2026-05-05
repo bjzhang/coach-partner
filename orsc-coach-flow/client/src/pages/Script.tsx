@@ -15,7 +15,7 @@ import {
   QUESTIONS,
   type QuestionCategory,
   type QuestionTemplate,
-} from "@/data/questions";
+} from "@shared/questions";
 import { getFocusAreas, getScript } from "@/lib/format";
 import {
   ArrowRight,

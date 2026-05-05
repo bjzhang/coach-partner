@@ -46,6 +46,8 @@ export const sessions = sqliteTable("sessions", {
   // 预沟通中心（V2.0 新增）
   preCommMaterials: text("pre_comm_materials").default("[]"), // JSON: PreCommEntry[]
   preCommQuestionnaire: text("pre_comm_questionnaire").default("{}"), // JSON: 结构化问卷
+  /** JSON: PreCommAiBundle — AI 预沟通提炼结果 */
+  preCommAiBundle: text("pre_comm_ai_bundle").default("{}"),
   // 生成的访谈脚本
   generatedScript: text("generated_script").default("[]"),
   // 访谈记录
@@ -122,6 +124,16 @@ export interface PreCommQuestionnaire {
   concerns: string;         // 担忧
   context: string;          // 当前所处情境
   recentEvents: string;     // 最近发生的关键事件
+}
+
+/** 预沟通阶段 AI 输出（仅存于服务端 JSON 字段） */
+export interface PreCommAiBundle {
+  signals: string;
+  domainBrief: string;
+  scriptQuestionIds: string[];
+  scriptRationale: string;
+  updatedAt: number;
+  model?: string;
 }
 
 // 知识背景 Venn

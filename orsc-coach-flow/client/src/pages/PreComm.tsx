@@ -18,12 +18,15 @@ import {
 } from "@/components/ui/select";
 import {
   ArrowLeft, ArrowRight, Save, Plus, Trash2, MessagesSquare,
-  FileText, Mic, Mail, ClipboardList,
+  FileText, Mic, Mail, ClipboardList, Loader2, Sparkles, Radar, BookOpen, ListOrdered,
 } from "lucide-react";
 import {
   getPreCommMaterials, getPreCommQuestionnaire, EMPTY_QUESTIONNAIRE,
-  formatDate,
+  formatDate, getPreCommAiBundle,
 } from "@/lib/format";
+import { getQuestionById } from "@shared/questions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 
 const TYPE_OPTIONS: { value: PreCommType; label: string; icon: React.ElementType }[] = [
@@ -78,6 +81,62 @@ export default function PreComm() {
     }
   }, [session]);
 
+  const aiMutation = useMutation({
+    mutationFn: async (mode: "signals" | "domain" | "script" | "all") => {
+      const res = await apiRequest("POST", `/api/sessions/${id}/ai/precomm`, {
+        mode,
+        materials,
+        questionnaire,
+      });
+      return (await res.json()) as Session;
+    },
+    onSuccess: (_, mode) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      const label =
+        mode === "signals"
+          ? "信号提炼"
+          : mode === "domain"
+            ? "领域调查"
+            : mode === "script"
+              ? "智能选题"
+              : "一键生成";
+      toast({ title: "AI 已完成", description: `${label} 结果已写入本访谈。` });
+    },
+    onError: (e: Error) => {
+      toast({
+        title: "AI 调用失败",
+        description: e.message || "请检查网络与 OPENAI_API_KEY 配置。",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const applyScriptMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/sessions/${id}/ai/apply-script`, {});
+      return (await res.json()) as { session: Session; addedCount: number };
+    },
+    onSuccess: ({ addedCount }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      toast({
+        title: "已合并到访谈脚本",
+        description:
+          addedCount > 0
+            ? `在脚本中追加了 ${addedCount} 道库内题目（已存在的 id 会跳过）。`
+            : "没有新题可追加，或 AI 尚未生成选题。",
+      });
+    },
+    onError: (e: Error) => {
+      toast({
+        title: "合并失败",
+        description: e.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const saveMutation = useMutation({
     mutationFn: async ({ advance }: { advance: boolean }) => {
       const res = await apiRequest("PATCH", `/api/sessions/${id}`, {
@@ -129,6 +188,9 @@ export default function PreComm() {
       </AppShell>
     );
   }
+
+  const aiBundle = getPreCommAiBundle(session);
+  const aiBusy = aiMutation.isPending || applyScriptMutation.isPending;
 
   return (
     <AppShell>
@@ -286,11 +348,160 @@ export default function PreComm() {
         </div>
 
         <Card className="mt-8 border-dashed border-primary/30 bg-primary/5">
-          <CardContent className="pt-6">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-serif text-base flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              AI 预沟通助手
+            </CardTitle>
+            <CardDescription>
+              基于左侧问卷与材料库调用大模型（OpenAI 兼容接口）。需在服务器环境配置{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-[10px]">OPENAI_API_KEY</code>{" "}
+              或 <code className="rounded bg-muted px-1 py-0.5 text-[10px]">ORSC_OPENAI_API_KEY</code>
+              ；可选 <code className="rounded bg-muted px-1 py-0.5 text-[10px]">OPENAI_BASE_URL</code>、
+              <code className="rounded bg-muted px-1 py-0.5 text-[10px]">OPENAI_MODEL</code>
+              （默认 gpt-4o-mini）。生成结果保存在本访谈中，可随时再次生成覆盖对应区块。
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={aiBusy}
+                onClick={() => aiMutation.mutate("signals")}
+                data-testid="button-ai-signals"
+              >
+                {aiMutation.isPending && aiMutation.variables === "signals" ? (
+                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Radar className="mr-2 h-3.5 w-3.5" />
+                )}
+                AI 信号提炼
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={aiBusy}
+                onClick={() => aiMutation.mutate("domain")}
+                data-testid="button-ai-domain"
+              >
+                {aiMutation.isPending && aiMutation.variables === "domain" ? (
+                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <BookOpen className="mr-2 h-3.5 w-3.5" />
+                )}
+                领域调查备忘
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={aiBusy}
+                onClick={() => aiMutation.mutate("script")}
+                data-testid="button-ai-script"
+              >
+                {aiMutation.isPending && aiMutation.variables === "script" ? (
+                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ListOrdered className="mr-2 h-3.5 w-3.5" />
+                )}
+                智能选题
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                disabled={aiBusy}
+                onClick={() => aiMutation.mutate("all")}
+                data-testid="button-ai-all"
+              >
+                {aiMutation.isPending && aiMutation.variables === "all" ? (
+                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-2 h-3.5 w-3.5" />
+                )}
+                一键生成（全部）
+              </Button>
+            </div>
             <p className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">V2.1 解锁 </span>
-              基于这些材料的「AI 信号提炼 / 领域调查 / 智能脚本生成」按钮将在下个版本开放。当前版本：手动消化材料后到「脚本」阶段进行结构化编排。
+              「智能选题」仅从内置问题库挑选题目 id；完成后可用下方按钮合并到「脚本」页（追加、不覆盖已有题目）。亦可先到脚本页继续手动编排。
             </p>
+
+            {aiBundle.updatedAt > 0 && (
+              <div className="rounded-lg border border-border bg-card/60">
+                <Tabs defaultValue="signals" className="w-full">
+                  <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-2">
+                    <TabsTrigger value="signals" className="text-xs">
+                      信号
+                    </TabsTrigger>
+                    <TabsTrigger value="domain" className="text-xs">
+                      领域
+                    </TabsTrigger>
+                    <TabsTrigger value="script" className="text-xs">
+                      选题
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="signals" className="mt-0 border-t border-border px-0 pb-0 pt-0">
+                    <ScrollArea className="h-[220px] p-3">
+                      <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-foreground/90">
+                        {aiBundle.signals || "（尚未生成）"}
+                      </pre>
+                    </ScrollArea>
+                  </TabsContent>
+                  <TabsContent value="domain" className="mt-0 border-t border-border">
+                    <ScrollArea className="h-[220px] p-3">
+                      <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-foreground/90">
+                        {aiBundle.domainBrief || "（尚未生成）"}
+                      </pre>
+                    </ScrollArea>
+                  </TabsContent>
+                  <TabsContent value="script" className="mt-0 border-t border-border">
+                    <div className="space-y-3 p-3">
+                      {aiBundle.scriptRationale ? (
+                        <p className="text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground">选题逻辑：</span>
+                          {aiBundle.scriptRationale}
+                        </p>
+                      ) : null}
+                      <ol className="list-decimal space-y-2 pl-4 text-xs">
+                        {aiBundle.scriptQuestionIds.length === 0 ? (
+                          <li className="text-muted-foreground">（尚未生成选题）</li>
+                        ) : (
+                          aiBundle.scriptQuestionIds.map((qid) => {
+                            const q = getQuestionById(qid);
+                            return (
+                              <li key={qid} className="leading-relaxed">
+                                <span className="font-mono text-[10px] text-muted-foreground">{qid}</span>
+                                {q ? ` · ${q.question}` : ""}
+                              </li>
+                            );
+                          })
+                        )}
+                      </ol>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={aiBusy || aiBundle.scriptQuestionIds.length === 0}
+                        onClick={() => applyScriptMutation.mutate()}
+                        data-testid="button-ai-apply-script"
+                      >
+                        {applyScriptMutation.isPending ? (
+                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                        ) : null}
+                        合并到访谈脚本
+                      </Button>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+                <p className="border-t border-border px-3 py-2 text-[10px] text-muted-foreground">
+                  上次更新 {formatDate(aiBundle.updatedAt)}
+                  {aiBundle.model ? ` · 模型 ${aiBundle.model}` : ""}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
